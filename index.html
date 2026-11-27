@@ -1,0 +1,397 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CareQueue - Hospital Queue</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    background: #f2f7ff;
+    min-height: 100vh;
+    color: #17345b;
+}
+
+header {
+    background: linear-gradient(135deg, #0759c7, #35a5f5);
+    color: white;
+    padding: 35px 20px;
+    text-align: center;
+    border-radius: 0 0 28px 28px;
+}
+
+header h1 {
+    font-size: 34px;
+    margin-bottom: 10px;
+}
+
+header p {
+    font-size: 15px;
+    opacity: 0.95;
+}
+
+.container {
+    max-width: 500px;
+    margin: 25px auto;
+    padding: 15px;
+}
+
+.card {
+    background: white;
+    padding: 24px;
+    border-radius: 18px;
+    margin-bottom: 20px;
+    box-shadow: 0 5px 20px rgba(30,80,140,0.09);
+}
+
+.card h2 {
+    color: #1264c5;
+    margin-bottom: 12px;
+    font-size: 21px;
+}
+
+.card p {
+    color: #63758d;
+    line-height: 1.7;
+    font-size: 14px;
+}
+
+.doctor {
+    border-left: 5px solid #2589ec;
+}
+
+button {
+    width: 100%;
+    padding: 15px;
+    border: none;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #0861d4, #39a5f5);
+    color: white;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:active {
+    opacity: 0.85;
+}
+
+footer {
+    text-align: center;
+    padding: 20px;
+    color: #8191a7;
+    font-size: 13px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>CareQueue</h1>
+    <p>Smart Hospital Queue Management System</p>
+</header>
+
+<div class="container">
+
+    <div class="card doctor">
+        <h2>Dr. Aditya</h2>
+        <p>General Physician</p>
+        <p>Hospital Appointment Portal</p>
+        <p id="availability">Checking availability...</p>
+      <p id="waitingInfo"></p>
+    </div>
+
+    <div class="card">
+        <h2>Patient Portal</h2>
+        <p>Welcome to CareQueue!</p>
+        <p>Book appointments, check your token number and track your waiting time.</p>
+    </div>
+
+<div class="card" id="loginCard" >
+    <h2>Patient Access</h2>
+
+    <input id="patientEmail" type="email"
+    placeholder="Enter Email"
+    style="width:100%;padding:14px;margin:10px 0;border:1px solid #ccc;border-radius:10px;">
+
+    <input id="patientPassword" type="password"
+    placeholder="Enter Password"
+    style="width:100%;padding:14px;margin:10px 0;border:1px solid #ccc;border-radius:10px;">
+
+    <button onclick="patientLogin()">Patient Login</button>
+
+    <p style="text-align:center;margin:15px;">New Patient?</p>
+
+    <button onclick="patientRegister()">
+        Create Account
+    </button>
+
+    <p id="loginMessage"></p>
+</div>
+<div class="card" id="patientDashboard" style="display:none;">
+    <h2>Patient Dashboard</h2>
+    <p id="welcomeText"></p>
+    <button onclick="patientLogout()">Logout</button>
+</div> <div   class="card" id="doctorDashboard" style="display:none;">
+    <h2>Doctor Dashboard</h2>
+    <p id="doctorWelcome"></p>
+    <button onclick="patientLogout()">Logout</button>
+  <h3 style="margin-top:15px;">Doctor Status</h3>
+<button onclick="setAvailability(true)">Available</button>
+<button onclick="setAvailability(false)">Not Available</button>
+<p id="statusMessage"></p>
+  <h3 style="margin-top:15px;">Waiting Time</h3>
+<input id="waitMinutes" type="number" placeholder="Minutes (e.g. 20)" style="width:100%;padding:14px;margin:10px 0;border:1px solid #ccc;border-radius:10px;">
+<button onclick="setWaitingTime()">Save Waiting Time</button>
+<p id="waitMessage"></p>
+  <h3 style="margin-top:15px;">Booking</h3>
+<button onclick="setBooking(true)">Open Booking</button>
+<button onclick="setBooking(false)">Close Booking</button>
+<p id="bookingStatusMsg"></p>
+  <h3 style="margin-top:15px;">All Bookings</h3>
+<div id="allBookings"></div>
+</div>
+<div id="patientBookingArea" style="display:none;">
+  <h3 style="margin-top:15px;">Book Appointment</h3>
+  <input id="patientName" type="text" placeholder="Enter Your Name" style="width:100%;padding:14px;margin:10px 0;border:1px solid #ccc;border-radius:10px;">
+<input id="apptDate" type="date" style="width:100%;padding:14px;margin:10px 0;">
+<select id="apptSlot" style="width:100%;padding:14px;margin:10px 0;">
+    <option value="10:00 AM">10:00 AM</option>
+    <option value="10:30 AM">10:30 AM</option>
+    <option value="11:00 AM">11:00 AM</option>
+    <option value="11:30 AM">11:30 AM</option>
+</select>
+<button onclick="bookAppointment()">Book Appointment</button>
+<p id="bookMessage"></p>
+<div id="myBookings"></div>
+ </div>
+      
+  
+
+</div>
+
+<footer>
+    CareQueue © 2026 | Smart Healthcare
+</footer>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getDatabase, ref, set, push, get, onValue, update, remove } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+import { signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+const firebaseConfig = {
+  apiKey: "AIzaSyAghtG-gYHTtO0eAON1c8KGjJhV1QO6HxM",
+  authDomain: "systematic-que-line.firebaseapp.com",
+  databaseURL: "https://systematic-que-line-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "systematic-que-line",
+  storageBucket: "systematic-que-line.firebasestorage.app",
+  messagingSenderId: "347690860817",
+  appId: "1:347690860817:web:2234f0662b82a0512e0cb0"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const database = getDatabase(app);
+
+console.log("CareQueue Firebase Connected");  const DOCTOR_UID = "e47eqxx7qCV25GyotobEWhUYXCh1";
+
+function showDashboard(user) {window.watchDoctorStatus();
+  document.getElementById("loginCard").style.display = "none";
+    window.watchWaitingTime();                          
+  if (user.uid === DOCTOR_UID) {
+    document.getElementById("patientDashboard").style.display = "none";
+    document.getElementById("doctorDashboard").style.display = "block";
+    document.getElementById("doctorWelcome").innerText = "Welcome, Dr. Aditya";
+    document.getElementById("patientBookingArea").style.display = "none";
+window.loadMyBookings();
+    window.loadAllBookings();
+  } else {
+    document.getElementById("doctorDashboard").style.display = "none";
+    document.getElementById("patientDashboard").style.display = "block";
+    document.getElementById("welcomeText").innerText = "Welcome, " + user.email;
+    document.getElementById("patientBookingArea").style.display = "block";
+    }
+   }
+  window.bookAppointment = async function () {
+  const user = auth.currentUser;
+  const date = document.getElementById("apptDate").value;
+  const slot = document.getElementById("apptSlot").value;
+    const name = document.getElementById("patientName").value.trim();
+  const msg = document.getElementById("bookMessage");
+
+  if (!user) { msg.innerText = "Please login first"; return; }
+  if (!date) { msg.innerText = "Please select a date"; return; }
+    const st = await get(ref(database, "doctorStatus/bookingOpen"));
+if (st.exists() && st.val() === false) { msg.innerText = "Booking is closed by doctor"; return; }
+
+  try {
+    const counterRef = ref(database, "tokenCounter/" + date);
+    const snap = await get(counterRef);
+    const token = (snap.exists() ? snap.val() : 0) + 1;
+    await set(counterRef, token);
+
+    await push(ref(database, "appointments/" + user.uid), {
+      email: user.email,name: name,
+      date: date,
+      slot: slot,
+      token: token,
+      status: "booked"
+    });
+
+    msg.innerText = "Booked! Your token number: " + token;
+    window.loadMyBookings();
+  } catch (e) {
+    msg.innerText = "Error: " + e.message;
+  }
+};
+  window.patientRegister = async function () {
+  const email = document.getElementById("patientEmail").value.trim();
+  const password = document.getElementById("patientPassword").value;
+  const msg = document.getElementById("loginMessage");
+
+  if (!email || !password) {
+    msg.innerText = "Please enter email and password";
+    return;
+  }
+
+  try {
+    await createUserWithEmailAndPassword(auth, email, password);
+    msg.innerText = "Account created successfully!";    msg.innerText = "";
+    document.getElementById("loginCard").style.display = "none";
+    document.getElementById("patientDashboard").style.display = "block";
+    document.getElementById("welcomeText").innerText = "Welcome, " + email;
+  } catch (error) {
+    msg.innerText = "Error: " + error.message;
+  }
+};
+
+window.patientLogin = async function () {
+  const email = document.getElementById("patientEmail").value.trim();
+  const password = document.getElementById("patientPassword").value;
+  const msg = document.getElementById("loginMessage");
+
+  if (!email || !password) {
+    msg.innerText = "Please enter email and password";
+    return;
+  }
+
+  try {
+    await signInWithEmailAndPassword(auth, email, password);
+    msg.innerText = "Login successful!";    msg.innerText = "";
+    document.getElementById("loginCard").style.display = "none";
+    document.getElementById("patientDashboard").style.display = "block";
+    document.getElementById("welcomeText").innerText = "Welcome, " + email;    showDashboard(auth.currentUser);
+  
+    
+    window.loadMyBookings();
+  } catch (error) {
+    msg.innerText = "Error: " + error.message;
+  }
+}; 
+
+window.patientLogout = async function ()  {
+  try {
+    await signOut(auth);     document.getElementById("doctorDashboard").style.display = "none";
+    document.getElementById("patientDashboard").style.display = "none";
+    document.getElementById("loginCard").style.display = "block";
+    document.getElementById("loginMessage").innerText = "";
+    document.getElementById("patientEmail").value = "";
+    document.getElementById("patientPassword").value = "";
+  } catch (error) {
+    alert("Error: " + error.message);
+  }
+};
+  window.loadMyBookings = function () {
+  const user = auth.currentUser;
+  if (!user) return;
+  const box = document.getElementById("myBookings");
+  onValue(ref(database, "appointments/" + user.uid), (snap) => {
+    box.innerHTML = "<h3>My Bookings</h3>";
+    if (!snap.exists()) { box.innerHTML += "<p>No bookings yet</p>"; return; }
+    snap.forEach((child) => {
+      const b = child.val();
+      box.innerHTML += "<p>📅 " + b.date + " | ⏰ " + b.slot + " | 🎟️ Token: " + b.token + " <button onclick=\"cancelBooking('" + child.key + "')\">Cancel</button></p>";
+    });
+  });
+};
+  window.cancelBooking = async function (key) {
+  const user = auth.currentUser;
+  if (!user) return;
+  if (!confirm("Cancel this booking?")) return;
+  try {
+    await remove(ref(database, "appointments/" + user.uid + "/" + key));
+  } catch (e) {
+    alert("Error: " + e.message);
+  }
+};
+  window.loadAllBookings = function () {
+  const box = document.getElementById("allBookings");
+  onValue(ref(database, "appointments"), (snap) => {
+    box.innerHTML = "";
+    if (!snap.exists()) { box.innerHTML = "<p>No bookings yet</p>"; return; }
+    snap.forEach((patient) => {
+      patient.forEach((child) => {
+        const b = child.val();
+        box.innerHTML += "<p>👤 " + (b.name || "No name") + " | " + b.email + " | 📅 " + b.date + " | ⏰ " + b.slot + " | 🎟️ Token: " + b.token + "</p>";
+      });
+    });
+  });
+};
+  window.setAvailability = async function (isAvailable) {
+  const msg = document.getElementById("statusMessage");
+  try {
+    await set(ref(database, "doctorStatus/available"), isAvailable);
+    msg.innerText = isAvailable ? "Status: Available" : "Status: Not Available";
+  } catch (e) {
+    msg.innerText = "Error: " + e.message;
+  }
+};
+  window.watchDoctorStatus = function () {
+  const el = document.getElementById("availability");
+  onValue(ref(database, "doctorStatus/available"), (snap) => {
+    if (!snap.exists()) { el.innerText = "Checking availability..."; return; }
+    el.innerText = snap.val() === true ? "Doctor Available" : "Doctor Not Available";
+  });
+};
+  window.setWaitingTime = async function () {
+  const mins = document.getElementById("waitMinutes").value;
+  const msg = document.getElementById("waitMessage");
+  if (mins === "") { msg.innerText = "Please enter minutes"; return; }
+  try {
+    await set(ref(database, "doctorStatus/waitingTime"), Number(mins));
+    msg.innerText = "Saved: " + mins + " minutes";
+  } catch (e) {
+    msg.innerText = "Error: " + e.message;
+  }
+};
+  window.watchWaitingTime = function () {
+  const el = document.getElementById("waitingInfo");
+  onValue(ref(database, "doctorStatus/waitingTime"), (snap) => {
+    if (!snap.exists()) { el.innerText = ""; return; }
+    el.innerText = "⏳ Estimated waiting time: " + snap.val() + " minutes";
+  });
+};
+  window.setBooking = async function (isOpen) {
+  const msg = document.getElementById("bookingStatusMsg");
+  try {
+    await set(ref(database, "doctorStatus/bookingOpen"), isOpen);
+    msg.innerText = isOpen ? "Booking is OPEN" : "Booking is CLOSED";
+  } catch (e) {
+    msg.innerText = "Error: " + e.message;
+  }
+};
+</script>
+</body>
+</html>
+
+
+  
